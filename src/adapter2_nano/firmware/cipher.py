@@ -1,0 +1,318 @@
+# From zxgzzxg-tech/8bitdo-adapter2-joycon2 (tools/adapter2/cipher.py), MIT License.
+# Copyright (c) 2026 8bitdo-adapter2-joycon2 contributors. See THIRD_PARTY_NOTICES.md.
+
+import struct
+
+_MASK = 0xFFFFFFFF
+_BLOCK_WORDS = 128
+_CHAIN_ROT = 18
+_MASK_ROT = 17
+_STEP = 0x47CF6865
+
+_SEED_TABLE = (
+    0x04D0,
+    0x4189,
+    0xF2F7,
+    0x05E0,
+    0xF001,
+    0x3EBD,
+    0x0028,
+    0xF2F7,
+    0xF001,
+    0x2046,
+    0xECD1,
+    0xFFF8,
+    0xF2F7,
+    0x6846,
+    0x0948,
+    0x3EB5,
+    0x06D1,
+    0x007B,
+    0x1FF9,
+    0x6846,
+    0x6846,
+    0x0028,
+    0xF9F7,
+    0x211D,
+    0xFEB5,
+    0xA0B2,
+    0xE01E,
+    0x401C,
+    0x0BF9,
+    0x1431,
+    0x8168,
+    0x0E48,
+    0x1DD1,
+    0x1FD9,
+    0x6988,
+    0x70B5,
+    0x4019,
+    0x1821,
+    0x6E80,
+    0x0129,
+    0x10B5,
+    0xF001,
+    0x1027,
+    0x69F9,
+    0xF001,
+    0x10BD,
+    0xF2F7,
+    0x8968,
+    0x4870,
+    0x0870,
+    0x7320,
+    0x0028,
+    0x6846,
+    0x0122,
+    0x06F0,
+    0x6289,
+    0x0546,
+    0xFCF7,
+    0xBBFC,
+    0x38B5,
+    0x0A48,
+    0x8542,
+    0xA16E,
+    0xFCF7,
+    0x47E0,
+    0x2855,
+    0x4BD1,
+    0x0978,
+    0x641C,
+    0x2955,
+    0x0179,
+    0x4179,
+    0x01CE,
+    0x000A,
+    0x4829,
+    0x3229,
+    0x0099,
+    0x641C,
+    0x2955,
+    0x010A,
+    0x5028,
+    0x4E28,
+    0x6BD1,
+    0x3AD0,
+    0x641C,
+    0x2855,
+    0x361D,
+    0x58E0,
+    0x11E0,
+    0x3228,
+    0x3128,
+    0x24D0,
+    0x04DC,
+    0x4828,
+    0x73D1,
+    0x1CD0,
+    0xD5FD,
+    0x1022,
+    0x02CE,
+    0x0DE0,
+    0x1F34,
+    0xF9F7,
+    0x2819,
+    0x05E0,
+    0xE5FD,
+    0x0199,
+    0x2819,
+    0x00D9,
+    0x04FE,
+    0x4019,
+    0xC11B,
+    0x05D2,
+    0xF9F7,
+    0x2819,
+    0x2BE0,
+    0xFBFD,
+    0x87B2,
+    0xF9F7,
+    0x01CE,
+    0xF034,
+    0x0078,
+    0x641C,
+    0x2955,
+    0x8178,
+    0x0822,
+    0x02CE,
+    0x361D,
+    0x2855,
+    0x6846,
+    0xA142,
+    0xFEF8,
+    0x6846,
+    0x0200,
+    0x0000,
+    0xF4D1,
+    0xE6F8,
+    0x0200,
+    0xFEBD,
+    0xFEBD,
+    0x0028,
+    0xEAF8,
+    0x1431,
+    0x8168,
+    0x0446,
+    0x0622,
+    0xA842,
+    0x0446,
+    0xF2F7,
+    0xF2F7,
+    0x05D0,
+    0xE9FD,
+    0x3046,
+    0x0646,
+    0xFEBD,
+    0xA870,
+    0x75E7,
+    0x0DE0,
+    0xF2F7,
+    0x6846,
+    0x0D46,
+    0x0126,
+    0x0028,
+    0x8142,
+    0x124D,
+    0x0146,
+    0x4843,
+    0x09E0,
+    0x0BD9,
+    0x0349,
+    0x0200,
+    0x0000,
+    0x38BD,
+    0x0200,
+    0x0000,
+    0xAEF8,
+    0x1431,
+    0x0146,
+    0x0220,
+    0x6946,
+    0x0ED1,
+    0x00F0,
+    0x0421,
+    0x3EFA,
+    0x6846,
+    0x0D48,
+    0x36FC,
+    0x0446,
+    0xFCF7,
+    0x0078,
+    0x12D9,
+    0x4018,
+    0x80FC,
+    0x3068,
+    0x641C,
+    0x000E,
+    0x3429,
+    0x2955,
+    0xC178,
+    0x641C,
+    0x2955,
+    0x2855,
+    0x0DE0,
+    0x5AD1,
+    0x01D0,
+    0x641C,
+    0x2955,
+    0x010C,
+    0x641C,
+    0x66D1,
+    0x43D0,
+    0x3EE0,
+    0x4528,
+    0x0978,
+    0x0099,
+    0x80B2,
+    0x3088,
+    0x3428,
+    0x78D1,
+    0x14D0,
+    0x04DC,
+    0x4428,
+    0x0AD0,
+    0x6CE0,
+    0x4128,
+    0x1034,
+    0xF9F7,
+    0x2819,
+    0x0FE0,
+    0x0098,
+    0xCEFD,
+    0x1F22,
+    0x02CE,
+    0xF82F,
+    0xF9F7,
+    0x3A46,
+    0xF827,
+    0xF834,
+    0xF9F7,
+    0xE019,
+    0xF820,
+    0xF4FD,
+    0xF022,
+    0x02CE,
+    0x0834,
+    0xF82F,
+    0x20FE,
+    0x0190,
+    0x24E0,
+    0x641C,
+    0x2955,
+    0x4178,
+    0x641C,
+    0xF9F7,
+    0x2819,
+    0x32E0,
+    0x641C,
+)
+
+
+def _rotr(x: int, r: int) -> int:
+    r &= 31
+    return ((x >> r) | (x << ((-r) & 31))) & _MASK
+
+
+def _block_base(block: int) -> int:
+    offset = (block * 512) & _MASK
+    mid = (offset + _rotr(offset, 21)) & _MASK
+
+    return (mid + _rotr(mid, 27)) & _MASK
+
+
+def _block_key(block: int) -> int:
+    # The two table indices are derived separately: a carry can make them diverge.
+    offset = block * 512
+    u = offset + (offset >> 16) + (offset >> 24) + (offset >> 8)
+    high, low = (u >> 8) & 255, u & 255
+
+    high_block = (high >> 1) | ((high & 1) << 7)
+    low_block = ((low >> 1) | ((low & 1) << 7)) ^ 0xF9
+
+    return (_SEED_TABLE[high_block] << 16) | _SEED_TABLE[low_block]
+
+
+def crypt(payload: bytes, encrypt: bool = False) -> bytes:
+    """Decrypts by default; the payload length must be a multiple of 512."""
+    if len(payload) % 512:
+        raise ValueError("Payload length must be a multiple of 512 bytes")
+
+    words = struct.unpack(f"<{len(payload) // 4}I", payload)
+    out: list[int] = []
+
+    for i, word in enumerate(words):
+        block, pos = divmod(i, _BLOCK_WORDS)
+        gamma = ((_block_base(block) + _STEP * pos) & _MASK) ^ _rotr(
+            _block_key(block), _MASK_ROT * pos
+        )
+
+        # Each word is chained to the previous ciphertext word of the same 512-byte block.
+        chain = 0
+        if pos:
+            previous = out[-1] if encrypt else words[i - 1]
+            chain = _rotr(previous, _CHAIN_ROT)
+
+        out.append(word ^ gamma ^ chain)
+
+    return struct.pack(f"<{len(out)}I", *out)
