@@ -23,6 +23,9 @@ The patch code is in [patch/nano.s](patch/nano.s). Before erasing, the app saves
 
 ## Use
 
+> [!WARNING]
+> This app installs a custom firmware made by the community, not by 8BitDo. It was tested on a real adapter, it backs up the adapter before writing, and you can go back to the stock firmware at any time. Still, 8BitDo did not make or review it, so if something goes wrong their support may not be able to help. Restore the stock firmware before contacting them.
+
 1. Download the latest release from [Releases](https://github.com/CrystalTwoK/8bitdo-adapter2-nano/releases) and extract it to a folder you can write to.
 2. Run `8bitdo-adapter2-nano.exe`, choose **Install Nano support** and follow the prompts.
 
