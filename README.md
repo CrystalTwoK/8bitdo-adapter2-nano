@@ -37,6 +37,8 @@ The app uses the official v1.10 `.dat` included in the exe, or one placed in `fi
 
 To undo, choose **Restore the stock firmware v1.10**, or use the official 8BitDo Firmware Updater. An official update also removes the patch.
 
+https://github.com/user-attachments/assets/013ea860-816b-4020-a0aa-33bfed62ed1c
+
 ## Build
 
 ```powershell
